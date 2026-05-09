@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRUSTEQ · HR Intelligence Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--navy:#003265;--blue:#0068D1;--lime:#DDFD80;--gold:#B8965A;--white:#FFFFFF;--light:#F4F6F9;--slate:#64748B;--border:#D1DCE5;--pos:#059669;--neg:#DC2626}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--light);color:var(--navy);line-height:1.45}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:9999}
+.ls-stripe{position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--blue)}
+.ls-card{position:relative;background:var(--white);border-radius:12px;padding:56px 40px 40px;width:420px;max-width:calc(100vw - 32px)}
+.ls-squares{position:absolute;top:-24px;left:30px}
+.ls-sq-lime{width:54px;height:54px;background:var(--lime);position:absolute;top:0;left:0}
+.ls-sq-blue{width:36px;height:36px;background:var(--blue);position:absolute;top:20px;left:20px}
+.ls-logo{font-size:36px;font-weight:700;letter-spacing:.5px;text-align:center;margin-bottom:4px}
+.ls-logo .t{color:var(--navy)}.ls-logo .e{color:var(--gold)}
+.ls-sub{text-align:center;color:var(--slate);font-size:13px;margin-bottom:34px}
+.ls-lbl{display:block;font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.ls-wrap{position:relative;margin-bottom:14px}
+.ls-inp{width:100%;padding:11px 42px 11px 13px;border:1.5px solid var(--border);border-radius:7px;font-size:14px;color:var(--navy);outline:none;transition:border-color .2s}
+.ls-inp:focus{border-color:var(--blue)}
+.ls-eye{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--slate);font-size:16px;line-height:1;padding:2px 4px}
+.ls-btn{display:block;width:100%;padding:12px;background:var(--blue);color:var(--white);border:none;border-radius:7px;font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;transition:background .2s,transform .15s}
+.ls-btn:hover{background:#0056b3}.ls-btn:active{transform:scale(.99)}
+.ls-err{min-height:22px;text-align:center;font-size:13px;color:var(--neg);margin-top:10px;font-weight:500}
+
+/* DASHBOARD */
+#dashboard{display:none;min-height:100vh}
+
+/* Header */
+.hdr{background:var(--navy);border-left:10px solid var(--blue);position:relative;overflow:hidden}
+.hdr::after{content:'';position:absolute;width:46px;height:46px;background:var(--lime);opacity:.12;bottom:-14px;left:74px;transform:rotate(10deg)}
+.hdr-inner{display:flex;align-items:center;justify-content:space-between;padding:22px 32px;position:relative;z-index:1}
+.hdr-logo{font-size:26px;font-weight:700;letter-spacing:.5px}
+.hdr-logo .t{color:var(--white)}.hdr-logo .e{color:var(--gold)}
+.hdr-sub{color:var(--lime);font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:uppercase;margin-top:3px}
+.hdr-right{display:flex;align-items:center;gap:12px}
+.hdr-date{color:rgba(255,255,255,.45);font-size:12px}
+.btn-out{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:var(--white);padding:7px 15px;border-radius:6px;font-size:13px;cursor:pointer;transition:background .2s}
+.btn-out:hover{background:rgba(255,255,255,.2)}
+
+/* Main */
+.main{padding:28px 32px;max-width:1460px;margin:0 auto}
+@media(max-width:480px){.main{padding:14px}.hdr-inner{padding:16px}.hdr-date{display:none}}
+
+/* Cluster Tabs */
+.tabs{display:flex;border-bottom:2px solid var(--border);margin-bottom:16px;overflow-x:auto}
+.tab{padding:9px 18px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:500;color:var(--slate);white-space:nowrap;position:relative;transition:color .2s}
+.tab::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:3px;background:var(--lime);transform:scaleX(0);transition:transform .2s;border-radius:2px 2px 0 0}
+.tab.active{color:var(--navy);font-weight:700}.tab.active::after{transform:scaleX(1)}
+
+/* ── FILTER BAR ── */
+.fbar{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px 18px;display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap;position:relative}
+.fsec{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.flbl{font-size:10px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+.fdiv{width:1px;height:26px;background:var(--border);flex-shrink:0}
+.toggle-wrap{display:flex;background:var(--light);border-radius:6px;padding:2px;gap:2px}
+.tpill{padding:5px 13px;border:none;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--slate);transition:all .2s;white-space:nowrap}
+.tpill.active{background:var(--blue);color:var(--white)}
+.chips{display:flex;gap:5px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+.chips::-webkit-scrollbar{height:0}
+.chip{padding:5px 11px;border:1.5px solid var(--border);border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--slate);white-space:nowrap;transition:all .2s}
+.chip.active{border-color:var(--blue);background:var(--blue);color:var(--white)}
+.chip:hover:not(.active){border-color:var(--blue);color:var(--blue)}
+.chip.loc-muc.active{background:#003265;border-color:#003265}
+.chip.loc-cgn.active{background:#0068D1;border-color:#0068D1}
+.chip.loc-zgb.active{background:#7CB800;border-color:#7CB800;color:#fff}
+.freset{margin-left:auto;font-size:11px;font-weight:600;color:var(--blue);background:none;border:none;cursor:pointer;white-space:nowrap;padding:4px 8px;border-radius:4px;transition:background .2s}
+.freset:hover{background:var(--light)}
+.freset.hidden{display:none}
+.factive-badge{background:var(--lime);color:var(--navy);font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px}
+
+/* KPI Grid */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.kpi-grid{grid-template-columns:1fr}}
+.kcard{background:var(--white);border:1px solid var(--border);border-top:4px solid var(--navy);border-radius:8px;padding:18px 18px 16px;cursor:pointer;transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column;gap:5px}
+.kcard:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,50,101,.13)}
+.kcard-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.kbadge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.4px}
+.bp{background:#E8F0FD;color:#0056b3}.bt{background:#F2FCE0;color:#4A7A00}.bo{background:#EEF0F4;color:#4B5563}
+.knum{font-size:11px;color:#bbb;font-weight:500}
+.kname{font-size:13px;font-weight:700;color:var(--navy)}
+.kval{font-size:28px;font-weight:700;color:var(--gold);line-height:1.1}
+.ktrend{font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
+.ktarget{font-size:11px;color:var(--slate)}
+.kloc{font-size:10px;color:var(--slate);font-style:italic}
+.cpos{color:var(--pos)}.cneg{color:var(--neg)}.cneu{color:#D97706}
+
+/* Charts */
+.charts-row{display:grid;grid-template-columns:330px 1fr;gap:14px;margin-bottom:22px}
+@media(max-width:900px){.charts-row{grid-template-columns:1fr}}
+.ccrd{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:22px}
+.ctitle{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.csubtitle{font-size:11px;color:var(--slate);margin-bottom:14px}
+.cwrap{position:relative;height:230px}
+
+/* Table */
+.tbl-card{background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:20px}
+.tbl-hdr{background:var(--navy);border-left:6px solid var(--blue);padding:14px 22px;display:flex;align-items:center;gap:10px}
+.tbl-hdr h3{color:var(--white);font-size:14px;font-weight:600}
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--light);padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#fafbfd}
+td{padding:11px 14px;font-size:13px;color:var(--navy)}
+.tm{color:var(--slate);font-size:12px}.tv{font-weight:700;color:var(--gold)}.tn{color:var(--slate);font-size:12px;font-weight:500}
+.sbadge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700}
+.sg{background:#D1FAE5;color:#059669}.sn{background:#FEF3C7;color:#D97706}.sb{background:#FEE2E2;color:#DC2626}
+
+/* n8n + Footer */
+.n8n{background:var(--navy);border-radius:8px;border-left:5px solid var(--blue);padding:14px 20px;display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.n8n-ico{width:36px;height:36px;flex-shrink:0;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.n8n p{color:var(--lime);font-size:13px;font-weight:500;line-height:1.5}
+.footer{text-align:center;color:var(--slate);font-size:12px;padding:22px 16px;border-top:1px solid var(--border)}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,50,101,.55);backdrop-filter:blur(3px);z-index:800;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal{background:var(--white);border-radius:12px;width:100%;max-width:700px;max-height:92vh;overflow-y:auto;position:relative;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.mhdr{background:var(--navy);border-left:6px solid var(--blue);padding:24px 24px 20px;border-radius:12px 12px 0 0;position:relative}
+.mcls{font-size:11px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.mval{font-size:38px;font-weight:700;color:var(--gold);line-height:1.1}
+.mmeta{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.mtrend{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+.mbench{font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.75)}
+.mperiod{font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(221,253,128,.15);color:var(--lime)}
+.mclose{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.12);border:none;color:white;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.mclose:hover{background:rgba(255,255,255,.24)}
+.mbody{padding:22px}
+.mcwrap{height:210px;margin-bottom:22px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.mgrid{grid-template-columns:1fr}}
+.mblk{background:var(--light);border-radius:8px;padding:14px 16px}
+.mblk.full{grid-column:1/-1}
+.mlbl{font-size:10px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.mtxt{font-size:13px;color:var(--navy);line-height:1.55}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="ls-stripe"></div>
+  <div class="ls-card">
+    <div class="ls-squares"><div class="ls-sq-lime"></div><div class="ls-sq-blue"></div></div>
+    <div class="ls-logo"><span class="t">TRUST</span><span class="e">EQ</span></div>
+    <p class="ls-sub">HR Intelligence Dashboard</p>
+    <label class="ls-lbl" for="iU">Benutzername</label>
+    <div class="ls-wrap"><input class="ls-inp" id="iU" type="text" placeholder="Benutzername eingeben" autocomplete="username"></div>
+    <label class="ls-lbl" for="iP">Passwort</label>
+    <div class="ls-wrap">
+      <input class="ls-inp" id="iP" type="password" placeholder="Passwort eingeben" autocomplete="current-password">
+      <button class="ls-eye" id="eyeBtn" type="button" onclick="toggleEye()">&#128065;</button>
+    </div>
+    <button class="ls-btn" onclick="doLogin()">Anmelden</button>
+    <div class="ls-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <header class="hdr">
+    <div class="hdr-inner">
+      <div>
+        <div class="hdr-logo"><span class="t">TRUST</span><span class="e">EQ</span></div>
+        <div class="hdr-sub">HR Intelligence Dashboard &nbsp;·&nbsp; Stand: Mai 2026</div>
+      </div>
+      <div class="hdr-right">
+        <span class="hdr-date" id="hdrDate"></span>
+        <button class="btn-out" onclick="doLogout()">&#x2192;&thinsp;Abmelden</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Cluster Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="setCluster(this,'all')">Alle</button>
+      <button class="tab" onclick="setCluster(this,'people')">People &amp; Retention</button>
+      <button class="tab" onclick="setCluster(this,'talent')">Talent Acquisition</button>
+      <button class="tab" onclick="setCluster(this,'ops')">Operations &amp; Performance</button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="fbar" id="fbar">
+      <!-- Zeitraum granularity -->
+      <div class="fsec">
+        <span class="flbl">Zeitraum</span>
+        <div class="toggle-wrap">
+          <button class="tpill active" id="tpQ" onclick="setGran('q')">Quartal</button>
+          <button class="tpill" id="tpM" onclick="setGran('m')">Monat</button>
+        </div>
+      </div>
+      <!-- Period chips -->
+      <div class="fsec" style="flex:1;min-width:0">
+        <div class="chips" id="periodChips"></div>
+      </div>
+      <!-- Divider -->
+      <div class="fdiv"></div>
+      <!-- Standort -->
+      <div class="fsec">
+        <span class="flbl">Standort</span>
+        <div class="chips">
+          <button class="chip active" id="lAll" onclick="setLoc('all')">Alle</button>
+          <button class="chip loc-muc" id="lMuc" onclick="setLoc('muc')">&#x2022; München</button>
+          <button class="chip loc-cgn" id="lCgn" onclick="setLoc('cgn')">&#x2022; Köln</button>
+          <button class="chip loc-zgb" id="lZgb" onclick="setLoc('zgb')">&#x2022; Zagreb</button>
+        </div>
+      </div>
+      <!-- Reset -->
+      <button class="freset hidden" id="fReset" onclick="resetFilters()">✕ Filter zurücksetzen</button>
+    </div>
+
+    <!-- KPI Grid -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <div class="ccrd">
+        <div class="ctitle">Headcount nach Standort</div>
+        <div class="csubtitle" id="donutSub">Gesamt: 104 Mitarbeitende</div>
+        <div class="cwrap"><canvas id="cDonut"></canvas></div>
+      </div>
+      <div class="ccrd">
+        <div class="ctitle">Trendverlauf: Fluktuationsrate &amp; Time-to-Hire</div>
+        <div class="csubtitle" id="trendSub">Q2&thinsp;&#x2019;25 – Q2&thinsp;&#x2019;26 · Alle Standorte</div>
+        <div class="cwrap"><canvas id="cTrend"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Status Table -->
+    <div class="tbl-card">
+      <div class="tbl-hdr"><span style="font-size:18px">📊</span><h3 id="tblTitle">KPI-Statusübersicht · Alle Metriken</h3></div>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr><th>#</th><th>KPI</th><th>Cluster</th><th>Aktuell</th><th>Zielwert</th><th>Trend</th><th>Status</th></tr></thead>
+          <tbody id="tblBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- n8n Banner -->
+    <div class="n8n">
+      <div class="n8n-ico">⚡</div>
+      <p>In der Live-Version werden diese Daten automatisch per n8n aus Personio abgerufen und täglich aktualisiert.</p>
+    </div>
+
+    <footer class="footer">
+      © 2026 TRUSTEQ GmbH &nbsp;·&nbsp; Cooperative Excellence &nbsp;·&nbsp; München &nbsp;·&nbsp; Köln &nbsp;·&nbsp; Zagreb &nbsp;·&nbsp; Alle Angaben sind Beispieldaten
+    </footer>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal">
+    <div class="mhdr">
+      <button class="mclose" onclick="closeModal()">✕</button>
+      <div class="mcls" id="mCls"></div>
+      <div class="mval" id="mVal"></div>
+      <div class="mmeta">
+        <span class="mtrend" id="mTrend"></span>
+        <span class="mbench" id="mBench"></span>
+        <span class="mperiod" id="mPeriod"></span>
+      </div>
+    </div>
+    <div class="mbody">
+      <div class="mcwrap"><canvas id="mChart"></canvas></div>
+      <div class="mgrid" id="mGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── AUTH ── */
+const _U=[84,114,117,115,116,101,113,84,101,97,109];
+const _P=[84,114,56,36,107,88,35,50,113,90];
+const VU=_U.map(n=>String.fromCharCode(n)).join('');
+const VP=_P.map(n=>String.fromCharCode(n)).join('');
+
+function doLogin(){
+  const u=document.getElementById('iU').value,p=document.getElementById('iP').value;
+  if(u===VU&&p===VP){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('dashboard').style.display='block';
+    initDash();
+  } else {
+    document.getElementById('loginErr').textContent='Ungültige Anmeldedaten. Bitte erneut versuchen.';
+  }
+}
+function doLogout(){
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  ['iU','iP'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('loginErr').textContent='';
+}
+function toggleEye(){
+  const i=document.getElementById('iP'),b=document.getElementById('eyeBtn');
+  i.type=i.type==='password'?'text':'password';
+  b.innerHTML=i.type==='password'?'&#128065;':'&#128580;';
+}
+document.getElementById('iU').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('iP').focus()});
+document.getElementById('iP').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+document.getElementById('hdrDate').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+
+/* ── LABELS ── */
+const QTRS=["Q2'25","Q3'25","Q4'25","Q1'26","Q2'26"];
+const MTHS=["Jun'25","Jul'25","Aug'25","Sep'25","Okt'25","Nov'25","Dez'25","Jan'26","Feb'26","Mär'26","Apr'26","Mai'26"];
+
+/* ── STATE ── */
+const S={gran:'q',pidx:4,loc:'all',cluster:'all'};
+
+/* ── KPI DATA ── */
+/* locs[location].q = quarterly (5pts), locs[location].m = monthly (12pts) */
+const KPI=[
+  {
+    id:1,name:'Fluktuationsrate',cluster:'people',cLabel:'People & Retention',cClass:'bp',
+    target:15,unit:'%',lowerBetter:true,status:'good',
+    benchmark:'Ø Branche: 11,7 %',
+    formula:'Austritte / Durchschnittliche Mitarbeitende × 100',
+    mehrwert:'Jeder Abgang kostet 50–200 % eines Jahresgehalts. Niedrige Fluktuation sichert Projektkontinuität.',
+    quelle:'Personio',
+    kontext:'Branchendurchschnitt Professional Services 2024: 11,7 % (SPI Research). TRUSTEQ im Zielbereich.',
+    locs:{
+      all:{q:[18,16,15,13,12],m:[19,18,18,17,17,16,15,15,14,14,13,12]},
+      muc:{q:[17,15,14,12,11],m:[18,17,17,16,16,15,14,14,13,13,12,11]},
+      cgn:{q:[20,18,17,16,14],m:[21,20,20,19,18,18,17,17,16,16,15,14]},
+      zgb:{q:[15,13,12,11,10],m:[16,15,15,14,13,13,12,12,11,11,10,10]}
+    }
+  },
+  {
+    id:2,name:'Time-to-Hire',cluster:'talent',cLabel:'Talent Acquisition',cClass:'bt',
+    target:35,unit:' Tage',lowerBetter:true,status:'neutral',
+    benchmark:'Optimum: 30 Tage',
+    formula:'Ø Tage von Ausschreibung bis Vertragsunterzeichnung',
+    mehrwert:'Vakante Positionen blockieren Projektbesetzungen und Umsatz. Jeder Tag Verzögerung kostet ~800 € Opportunitätskosten.',
+    quelle:'Personio ATS',
+    kontext:'Consulting-Optimum: 30 Tage (Mosaic App 2024). Hebel: kürzere Feedback-Loops und parallele Interviewrunden.',
+    locs:{
+      all:{q:[42,40,37,39,38],m:[44,43,42,41,40,40,37,37,38,39,39,38]},
+      muc:{q:[45,43,40,41,40],m:[46,45,44,43,43,42,40,40,40,41,41,40]},
+      cgn:{q:[40,38,35,37,36],m:[41,40,39,38,38,37,35,35,36,37,37,36]},
+      zgb:{q:[35,33,30,32,31],m:[36,35,34,33,33,32,30,30,31,32,32,31]}
+    }
+  },
+  {
+    id:3,name:'Headcount & Wachstum',cluster:'people',cLabel:'People & Retention',cClass:'bp',
+    target:null,unit:' MA',lowerBetter:false,status:'good',
+    benchmark:'YoY +18 %',
+    formula:'Aktive Mitarbeitende zum Stichtag (Vollzeit-Äquivalente)',
+    mehrwert:'Kombiniert mit Billability zeigt er, ob Wachstum rentabel skaliert.',
+    quelle:'Personio Stammdaten',
+    kontext:'18 % YoY-Wachstum vs. Branchenschnitt 1,9 % (SPI 2024) — klare Expansion gegen den Trend.',
+    locs:{
+      all:{q:[88,92,96,100,104],m:[88,89,90,91,92,93,94,95,96,98,100,104]},
+      muc:{q:[58,60,63,66,68],m:[58,59,59,60,60,61,62,62,63,64,65,68]},
+      cgn:{q:[20,21,22,23,24],m:[20,20,20,21,21,21,21,22,22,23,23,24]},
+      zgb:{q:[10,11,11,12,12],m:[10,10,11,11,11,11,11,11,11,12,12,12]}
+    }
+  },
+  {
+    id:4,name:'Engagement Index',cluster:'people',cLabel:'People & Retention',cClass:'bp',
+    target:75,unit:'',lowerBetter:false,status:'good',
+    benchmark:'GPTW-Schwelle: 75',
+    formula:'Ø Score aus quartalsweisem Pulse Survey (0–100)',
+    mehrwert:'GPTW und kununu Top Company Auszeichnungen hängen direkt davon ab.',
+    quelle:'Leapsome / Officevibes',
+    kontext:'Über dem GPTW-Schwellenwert von 75 — Kernvoraussetzung für die Zertifizierung.',
+    locs:{
+      all:{q:[68,70,72,75,78],m:[68,69,69,70,71,71,72,73,74,75,77,78]},
+      muc:{q:[70,72,74,77,80],m:[70,71,71,72,73,73,74,75,76,77,79,80]},
+      cgn:{q:[65,67,69,72,75],m:[65,66,66,67,68,68,69,70,71,72,74,75]},
+      zgb:{q:[72,74,76,79,82],m:[72,73,73,74,75,75,76,77,78,79,81,82]}
+    }
+  },
+  {
+    id:5,name:'Offer Acceptance Rate',cluster:'talent',cLabel:'Talent Acquisition',cClass:'bt',
+    target:80,unit:'%',lowerBetter:false,status:'neutral',
+    benchmark:'Best Practice: 80 %',
+    formula:'Angenommene Angebote / Versendete Angebote × 100',
+    mehrwert:'Direkte Aussage über Attraktivität von Vergütung, Kultur und Benefits.',
+    quelle:'Personio ATS',
+    kontext:'4 Punkte unter Best Practice — jede Ablehnung kostet einen weiteren Time-to-Hire-Zyklus.',
+    locs:{
+      all:{q:[68,70,72,74,76],m:[68,69,69,70,70,71,72,72,73,74,75,76]},
+      muc:{q:[70,72,74,76,78],m:[70,71,71,72,72,73,74,74,75,76,77,78]},
+      cgn:{q:[64,66,68,70,72],m:[64,65,65,66,66,67,68,68,69,70,71,72]},
+      zgb:{q:[72,74,76,78,80],m:[72,73,73,74,74,75,76,76,77,78,79,80]}
+    }
+  },
+  {
+    id:6,name:'Billability Rate',cluster:'ops',cLabel:'Operations & Performance',cClass:'bo',
+    target:75,unit:'%',lowerBetter:false,status:'good',
+    benchmark:'Ø Branche: 69 %',
+    formula:'Fakturierbare Stunden / Gesamtstunden × 100',
+    mehrwert:'Ziel 75–80 % balanciert Auslastung und Burnout-Risiko. Über 85 % steigt das Burnout-Risiko.',
+    quelle:'Zeiterfassungstool (Clockodo)',
+    kontext:'7 Punkte über Branchendurchschnitt 69 % (SPI Research 2024) — klarer Profitabilitätsvorteil.',
+    locs:{
+      all:{q:[74,76,75,77,76],m:[74,75,75,76,76,75,75,74,75,76,77,76]},
+      muc:{q:[75,77,76,78,77],m:[75,76,76,77,77,76,76,75,76,77,78,77]},
+      cgn:{q:[72,74,73,75,74],m:[72,73,73,74,74,73,73,72,73,74,75,74]},
+      zgb:{q:[76,78,77,79,78],m:[76,77,77,78,78,77,77,76,77,78,79,78]}
+    }
+  },
+  {
+    id:7,name:'Krankheitsquote',cluster:'ops',cLabel:'Operations & Performance',cClass:'bo',
+    target:5,unit:'%',lowerBetter:true,status:'good',
+    benchmark:'Ø Deutschland: 5,5 %',
+    formula:'Krankheitstage / Soll-Arbeitstage × 100',
+    mehrwert:'Frühindikator für Burnout. Unter 3 % kann auf Präsentismus hinweisen.',
+    quelle:'Personio / Zeiterfassung',
+    kontext:'Deutlich unter deutschem Durchschnitt von 5,5 % (Statista 2024).',
+    locs:{
+      all:{q:[4.2,4.0,3.9,3.8,3.8],m:[4.3,4.2,4.2,4.1,4.1,4.0,3.9,3.9,3.8,3.8,3.8,3.8]},
+      muc:{q:[4.5,4.3,4.1,4.0,4.0],m:[4.6,4.5,4.5,4.4,4.3,4.3,4.1,4.1,4.0,4.0,4.0,4.0]},
+      cgn:{q:[3.9,3.7,3.6,3.5,3.5],m:[4.0,3.9,3.9,3.8,3.8,3.7,3.6,3.6,3.5,3.5,3.5,3.5]},
+      zgb:{q:[3.2,3.0,2.8,2.7,2.8],m:[3.3,3.2,3.2,3.1,3.0,3.0,2.8,2.8,2.8,2.7,2.7,2.8]}
+    }
+  },
+  {
+    id:8,name:'Cost-per-Hire',cluster:'talent',cLabel:'Talent Acquisition',cClass:'bt',
+    target:4700,unit:' €',lowerBetter:true,status:'good',
+    benchmark:'Ø Deutschland: 4.700 €',
+    formula:'(Interne + Externe Kosten) / Anzahl Einstellungen — SHRM/ANSI',
+    mehrwert:'Bei 12 Einstellungen/Jahr spart jede 100-€-Reduktion 1.200 € im Budget.',
+    quelle:'Payroll / Buchhaltung + Personio',
+    kontext:'200 € unter deutschem Durchschnitt von 4.700 € (IZA-Studie).',
+    locs:{
+      all:{q:[5200,4900,4700,4600,4500],m:[5300,5200,5100,5000,4900,4900,4700,4700,4650,4600,4550,4500]},
+      muc:{q:[5800,5500,5200,5100,5000],m:[5900,5800,5700,5600,5500,5400,5200,5150,5100,5050,5000,5000]},
+      cgn:{q:[4800,4500,4300,4200,4200],m:[4900,4800,4700,4600,4500,4500,4300,4300,4250,4200,4200,4200]},
+      zgb:{q:[3200,3000,2900,2800,2800],m:[3300,3200,3100,3000,3000,2900,2900,2850,2800,2800,2800,2800]}
+    }
+  }
+];
+
+/* Headcount per location for donut */
+const HC={all:{muc:68,cgn:24,zgb:12},muc:{muc:68,cgn:0,zgb:0},cgn:{muc:0,cgn:24,zgb:0},zgb:{muc:0,cgn:0,zgb:12}};
+
+/* ── HELPERS ── */
+function labels(){return S.gran==='q'?QTRS:MTHS}
+function slice(k){
+  const sl=k.locs[S.loc][S.gran];
+  const idx=Math.min(S.pidx,sl.length-1);
+  return{full:sl,vis:sl.slice(0,idx+1),cur:sl[idx],prev:sl[Math.max(0,idx-1)],lbl:labels()[idx]};
+}
+function tdir(k,cur,prev){
+  const diff=cur-prev;
+  if(Math.abs(diff)<0.05)return'neu';
+  const rising=diff>0;
+  return(k.lowerBetter?!rising:rising)?'pos':'neg';
+}
+function tc(d){return d==='pos'?'cpos':d==='neg'?'cneg':'cneu'}
+function arrow(d,cur,prev){
+  const diff=cur-prev;
+  if(Math.abs(diff)<0.05)return'→';
+  return diff>0?'↑':'↓';
+}
+function tword(diff,lowerBetter){
+  const abs=Math.abs(diff);
+  if(abs<0.05)return'Stabil';
+  const rising=diff>0;
+  if(lowerBetter)return rising?'Steigend':'Sinkend';
+  return rising?'Steigend':'Sinkend';
+}
+function tqual(d){return d==='pos'?'gut':d==='neg'?'kritisch':'neutral'}
+
+function fmtVal(k,v){
+  if(k.id===7)return v.toFixed(1).replace('.',',')+' %';
+  if(k.id===8)return Math.round(v).toLocaleString('de-DE')+' €';
+  if(k.id===3)return Math.round(v)+' MA';
+  if(k.id===2)return Math.round(v)+' Tage';
+  if(k.id===4)return Math.round(v)+' / 100';
+  return Math.round(v)+' %';
+}
+
+function locName(){return{all:'Alle Standorte',muc:'München',cgn:'Köln',zgb:'Zagreb'}[S.loc]}
+
+/* ── CHARTS ── */
+let cD=null,cT=null,cM=null;
+
+function drawDonut(){
+  if(cD)cD.destroy();
+  const hc=HC[S.loc];
+  const allLocs=S.loc==='all';
+  const colors=['#003265','#0068D1','#DDFD80'];
+  const dimmed=['rgba(0,50,101,.2)','rgba(0,104,209,.2)','rgba(221,253,128,.2)'];
+  let bg;
+  if(allLocs){bg=colors}
+  else{
+    const idx={muc:0,cgn:1,zgb:2}[S.loc];
+    bg=colors.map((c,i)=>i===idx?c:dimmed[i]);
+  }
+  const data=[hc.muc,hc.cgn,hc.zgb];
+  const total=data.reduce((a,b)=>a+b,0);
+  document.getElementById('donutSub').textContent=
+    allLocs?`Gesamt: 104 Mitarbeitende`:`${locName()}: ${total} Mitarbeitende`;
+
+  cD=new Chart(document.getElementById('cDonut').getContext('2d'),{
+    type:'doughnut',
+    data:{
+      labels:['München','Köln','Zagreb'],
+      datasets:[{data,backgroundColor:bg,borderWidth:3,borderColor:'#fff',hoverOffset:8}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'63%',
+      plugins:{
+        legend:{position:'bottom',labels:{padding:14,font:{size:12},color:'#003265',boxWidth:14}},
+        tooltip:{callbacks:{label:c=>` ${c.raw} MA (${Math.round(c.raw/104*100)} %)`}}
+      }
+    }
+  });
+}
+
+function drawTrend(){
+  if(cT)cT.destroy();
+  const lbls=labels().slice(0,S.pidx+1);
+  const k1=KPI[0],k2=KPI[1];
+  const d1=k1.locs[S.loc][S.gran].slice(0,S.pidx+1);
+  const d2=k2.locs[S.loc][S.gran].slice(0,S.pidx+1);
+  document.getElementById('trendSub').textContent=
+    `${lbls[0]} – ${lbls[lbls.length-1]} · ${locName()}`;
+
+  cT=new Chart(document.getElementById('cTrend').getContext('2d'),{
+    type:'line',
+    data:{
+      labels:lbls,
+      datasets:[
+        {label:'Fluktuationsrate (%)',data:d1,borderColor:'#003265',backgroundColor:'rgba(0,50,101,.07)',fill:true,tension:.4,pointBackgroundColor:'#003265',pointRadius:5,yAxisID:'yL'},
+        {label:'Time-to-Hire (Tage)',data:d2,borderColor:'#0068D1',backgroundColor:'rgba(0,104,209,.06)',fill:true,tension:.4,pointBackgroundColor:'#0068D1',pointRadius:5,yAxisID:'yR'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{font:{size:12},color:'#003265',padding:14}}},
+      scales:{
+        yL:{type:'linear',position:'left',title:{display:true,text:'Fluktuation (%)',color:'#003265',font:{size:11}},grid:{color:'#D1DCE5'},ticks:{color:'#64748B',font:{size:11}}},
+        yR:{type:'linear',position:'right',title:{display:true,text:'Time-to-Hire (d)',color:'#0068D1',font:{size:11}},grid:{drawOnChartArea:false},ticks:{color:'#64748B',font:{size:11}}},
+        x:{ticks:{color:'#64748B',font:{size:11}},grid:{color:'#D1DCE5'}}
+      }
+    }
+  });
+}
+
+function drawModal(k){
+  if(cM)cM.destroy();
+  const sl=slice(k);
+  const lbls=labels().slice(0,S.pidx+1);
+  const ds=[{
+    label:k.name,data:sl.vis,
+    borderColor:'#003265',backgroundColor:'rgba(0,50,101,.08)',
+    fill:true,tension:.4,
+    pointBackgroundColor:sl.vis.map((_,i)=>i===sl.vis.length-1?'#B8965A':'#003265'),
+    pointRadius:sl.vis.map((_,i)=>i===sl.vis.length-1?7:4),
+    pointHoverRadius:8
+  }];
+  if(k.target!==null){
+    ds.push({
+      label:`Zielwert (${k.target}${k.unit})`,
+      data:sl.vis.map(()=>k.target),
+      borderColor:'#DC2626',borderDash:[7,5],borderWidth:1.5,
+      pointRadius:0,fill:false,tension:0
+    });
+  }
+  cM=new Chart(document.getElementById('mChart').getContext('2d'),{
+    type:'line',
+    data:{labels:lbls,datasets:ds},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{size:12},color:'#003265',padding:12}}},
+      scales:{
+        y:{grid:{color:'#D1DCE5'},ticks:{color:'#64748B',font:{size:11}}},
+        x:{grid:{color:'#D1DCE5'},ticks:{color:'#64748B',font:{size:11}}}
+      }
+    }
+  });
+}
+
+/* ── RENDER ── */
+function renderPeriodChips(){
+  const lbls=labels();
+  const container=document.getElementById('periodChips');
+  container.innerHTML=lbls.map((l,i)=>
+    `<button class="chip${i===S.pidx?' active':''}" onclick="setPeriod(${i})">${l}</button>`
+  ).join('');
+}
+
+function renderCards(){
+  const list=S.cluster==='all'?KPI:KPI.filter(k=>k.cluster===S.cluster);
+  document.getElementById('kpiGrid').innerHTML=list.map(k=>{
+    const sl=slice(k);
+    const d=tdir(k,sl.cur,sl.prev);
+    const arr=arrow(d,sl.cur,sl.prev);
+    const diff=sl.cur-sl.prev;
+    const word=tword(diff,k.lowerBetter);
+    const qual=tqual(d);
+    return`<div class="kcard" onclick="openModal(${k.id})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openModal(${k.id})">
+      <div class="kcard-top">
+        <span class="kbadge ${k.cClass}">${k.cLabel}</span>
+        <span class="knum">#${String(k.id).padStart(2,'0')}</span>
+      </div>
+      <div class="kname">${k.name}</div>
+      <div class="kval">${fmtVal(k,sl.cur)}</div>
+      <div class="ktrend ${tc(d)}">${arr}&thinsp;${word} &mdash; ${qual}</div>
+      ${k.target!==null?`<div class="ktarget">Ziel: ${k.target}${k.unit}</div>`:''}
+      <div class="kloc">${labels()[Math.min(S.pidx,labels().length-1)]} · ${locName()}</div>
+    </div>`;
+  }).join('');
+}
+
+function statusBadge(d){
+  return d==='pos'?'<span class="sbadge sg">✓ Erreicht</span>':
+         d==='neu'?'<span class="sbadge sn">~ In Arbeit</span>':
+                   '<span class="sbadge sb">! Kritisch</span>';
+}
+
+function renderTable(){
+  document.getElementById('tblBody').innerHTML=KPI.map(k=>{
+    const sl=slice(k);
+    const d=tdir(k,sl.cur,sl.prev);
+    const arr=arrow(d,sl.cur,sl.prev);
+    const diff=sl.cur-sl.prev;
+    return`<tr>
+      <td class="tn">${String(k.id).padStart(2,'0')}</td>
+      <td style="font-weight:700">${k.name}</td>
+      <td class="tm">${k.cLabel}</td>
+      <td class="tv">${fmtVal(k,sl.cur)}</td>
+      <td class="tm">${k.target!==null?k.target+k.unit:'—'}</td>
+      <td class="${tc(d)}" style="font-weight:600">${arr} ${tword(diff,k.lowerBetter)}</td>
+      <td>${statusBadge(d)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tblTitle').textContent=
+    `KPI-Statusübersicht · ${labels()[Math.min(S.pidx,labels().length-1)]} · ${locName()}`;
+}
+
+function updateResetBtn(){
+  const isDefault=S.gran==='q'&&S.pidx===4&&S.loc==='all';
+  document.getElementById('fReset').classList.toggle('hidden',isDefault);
+}
+
+function refreshAll(){
+  renderCards();
+  renderTable();
+  drawDonut();
+  drawTrend();
+  updateResetBtn();
+}
+
+/* ── FILTER ACTIONS ── */
+function setGran(g){
+  S.gran=g;
+  S.pidx=g==='q'?4:11;
+  document.getElementById('tpQ').classList.toggle('active',g==='q');
+  document.getElementById('tpM').classList.toggle('active',g==='m');
+  renderPeriodChips();
+  refreshAll();
+}
+
+function setPeriod(i){
+  S.pidx=i;
+  document.querySelectorAll('#periodChips .chip').forEach((c,j)=>c.classList.toggle('active',j===i));
+  refreshAll();
+}
+
+function setLoc(l){
+  S.loc=l;
+  ['lAll','lMuc','lCgn','lZgb'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById({all:'lAll',muc:'lMuc',cgn:'lCgn',zgb:'lZgb'}[l]).classList.add('active');
+  refreshAll();
+}
+
+function setCluster(btn,c){
+  S.cluster=c;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards();
+}
+
+function resetFilters(){
+  S.gran='q';S.pidx=4;S.loc='all';
+  document.getElementById('tpQ').classList.add('active');
+  document.getElementById('tpM').classList.remove('active');
+  ['lAll','lMuc','lCgn','lZgb'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  document.getElementById('lAll').classList.add('active');
+  renderPeriodChips();
+  refreshAll();
+}
+
+/* ── MODAL ── */
+function openModal(id){
+  const k=KPI.find(x=>x.id===id);if(!k)return;
+  const sl=slice(k);
+  const d=tdir(k,sl.cur,sl.prev);
+  const arr=arrow(d,sl.cur,sl.prev);
+  const diff=sl.cur-sl.prev;
+
+  document.getElementById('mCls').textContent=`KPI ${String(id).padStart(2,'0')} · ${k.cLabel}`;
+  document.getElementById('mVal').textContent=fmtVal(k,sl.cur);
+  document.getElementById('mPeriod').textContent=`${labels()[Math.min(S.pidx,labels().length-1)]} · ${locName()}`;
+
+  const tb=document.getElementById('mTrend');
+  tb.textContent=`${arr} ${tword(diff,k.lowerBetter)} — ${tqual(d)}`;
+  if(d==='pos'){tb.style.background='#D1FAE5';tb.style.color='#059669'}
+  else if(d==='neg'){tb.style.background='#FEE2E2';tb.style.color='#DC2626'}
+  else{tb.style.background='#FEF3C7';tb.style.color='#D97706'}
+  document.getElementById('mBench').textContent=k.benchmark;
+
+  document.getElementById('mGrid').innerHTML=`
+    <div class="mblk"><div class="mlbl">Formel (SHRM/ANSI)</div><div class="mtxt">${k.formula}</div></div>
+    <div class="mblk"><div class="mlbl">Quellsystem</div><div class="mtxt">${k.quelle}</div></div>
+    <div class="mblk full"><div class="mlbl">Mehrwert für TRUSTEQ</div><div class="mtxt">${k.mehrwert}</div></div>
+    <div class="mblk full"><div class="mlbl">Branchenkontext &amp; historische Einordnung</div><div class="mtxt">${k.kontext}</div></div>`;
+
+  document.getElementById('overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>drawModal(k),60);
+}
+
+function closeModal(){
+  document.getElementById('overlay').classList.remove('open');
+  document.body.style.overflow='';
+  if(cM){cM.destroy();cM=null;}
+}
+function overlayClick(e){if(e.target===document.getElementById('overlay'))closeModal()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+/* ── INIT ── */
+function initDash(){
+  renderPeriodChips();
+  refreshAll();
+}
+</script>
+</body>
+</html>
