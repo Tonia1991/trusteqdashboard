@@ -92,7 +92,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .kbadge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.4px}
 .bp{background:#E8F0FD;color:#0056b3}.bt{background:#F2FCE0;color:#4A7A00}.bo{background:#EEF0F4;color:#4B5563}
 .knum{font-size:11px;color:#bbb;font-weight:500}
-.kname{font-size:13px;font-weight:700;color:var(--navy)}
+.kname{font-size:16px;font-weight:700;color:var(--navy);line-height:1.2;margin-bottom:2px}
 .kval{font-size:28px;font-weight:700;color:var(--gold);line-height:1.1}
 .ktrend{font-size:12px;font-weight:600}
 .ktarget{font-size:11px;color:var(--slate)}
@@ -384,7 +384,7 @@ const KPI=[
   },
   {
     id:3,name:'Headcount & Wachstum',cluster:'people',cLabel:'People & Retention',cClass:'bp',
-    target:115,unit:' MA',lowerBetter:false,
+    target:115,targets:{all:115,muc:76,cgn:26,zgb:13},unit:' MA',lowerBetter:false,
     benchmark:'YoY +18 %',
     formula:'Aktive Mitarbeitende zum Stichtag (Vollzeit-Äquivalente)',
     mehrwert:'Kombiniert mit der Billability Rate zeigt er, ob Wachstum rentabel skaliert. Klarer Indikator für Marktexpansion und Kundennachfrage.',
@@ -496,6 +496,10 @@ function wordOf(cur,prev,lb){
   return d>0?'Steigend':'Sinkend';
 }
 function qualOf(d){return d==='pos'?'gut':d==='neg'?'kritisch':'neutral'}
+function getTarget(k){
+  if(k.targets)return k.targets[S.loc]??k.targets.all;
+  return k.target;
+}
 function fmtVal(k,v){
   if(k.id===7)return v.toFixed(1).replace('.',',')+' %';
   if(k.id===8)return Math.round(v).toLocaleString('de-DE')+' €';
@@ -562,8 +566,9 @@ function drawModal(k){
     pointBackgroundColor:sl.vis.map((_,i)=>i===sl.vis.length-1?'#ae9966':'#003265'),
     pointRadius:sl.vis.map((_,i)=>i===sl.vis.length-1?7:4),pointHoverRadius:8
   }];
-  if(k.target!==null){
-    ds.push({label:`Zielwert (${k.target}${k.unit})`,data:sl.vis.map(()=>k.target),
+  const tgt=getTarget(k);
+  if(tgt!==null){
+    ds.push({label:`Zielwert (${tgt}${k.unit})`,data:sl.vis.map(()=>tgt),
       borderColor:'#DC2626',borderDash:[7,5],borderWidth:1.5,pointRadius:0,fill:false,tension:0});
   }
   cM=new Chart(document.getElementById('mChart').getContext('2d'),{
@@ -594,7 +599,7 @@ function renderCards(){
       <div class="kname">${k.name}</div>
       <div class="kval">${fmtVal(k,sl.cur)}</div>
       <div class="ktrend ${tc(d)}">${arr}&thinsp;${word} &mdash; ${qualOf(d)}</div>
-      <div class="ktarget">Ziel: ${k.target!==null?k.target+k.unit:'—'}</div>
+      <div class="ktarget">Ziel: ${getTarget(k)!==null?getTarget(k)+k.unit:'—'}</div>
       <div class="kloc">${sl.lbl} · ${locName()}</div>
     </div>`;
   }).join('');
@@ -604,8 +609,9 @@ function renderTable(){
   document.getElementById('tblBody').innerHTML=KPI.map(k=>{
     const sl=slice(k);const d=tdir(k,sl.cur,sl.prev);
     const arr=arrowOf(sl.cur,sl.prev);const word=wordOf(sl.cur,sl.prev,k.lowerBetter);
+    const tgt=getTarget(k);
     const badge=d==='pos'?'<span class="sbadge sg">✓ Erreicht</span>':d==='neu'?'<span class="sbadge sn">~ In Arbeit</span>':'<span class="sbadge sb">! Kritisch</span>';
-    return`<tr><td class="tn">${String(k.id).padStart(2,'0')}</td><td style="font-weight:700">${k.name}</td><td class="tm">${k.cLabel}</td><td class="tv">${fmtVal(k,sl.cur)}</td><td class="tm">${k.target!==null?k.target+k.unit:'—'}</td><td class="${tc(d)}" style="font-weight:600">${arr} ${word}</td><td>${badge}</td></tr>`;
+    return`<tr><td class="tn">${String(k.id).padStart(2,'0')}</td><td style="font-weight:700">${k.name}</td><td class="tm">${k.cLabel}</td><td class="tv">${fmtVal(k,sl.cur)}</td><td class="tm">${tgt!==null?tgt+k.unit:'—'}</td><td class="${tc(d)}" style="font-weight:600">${arr} ${word}</td><td>${badge}</td></tr>`;
   }).join('');
   document.getElementById('tblTitle').textContent=`KPI-Statusübersicht · ${labels()[Math.min(S.pidx,labels().length-1)]} · ${locName()}`;
 }
@@ -661,7 +667,7 @@ function openModal(id){
   if(d==='pos'){tb.style.background='#D1FAE5';tb.style.color='#059669'}
   else if(d==='neg'){tb.style.background='#FEE2E2';tb.style.color='#DC2626'}
   else{tb.style.background='#FEF3C7';tb.style.color='#D97706'}
-  document.getElementById('mBench').textContent=k.benchmark;
+  document.getElementById('mBench').textContent=`${k.benchmark} · Ziel: ${getTarget(k)!==null?getTarget(k)+k.unit:'—'}`;
   document.getElementById('mGrid').innerHTML=`
     <div class="mblk"><div class="mlbl">Formel (SHRM/ANSI)</div><div class="mtxt">${k.formula}</div></div>
     <div class="mblk"><div class="mlbl">Quellsystem</div><div class="mtxt">${k.quelle}</div></div>
