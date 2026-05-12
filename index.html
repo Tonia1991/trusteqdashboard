@@ -151,6 +151,11 @@ td{padding:11px 14px;font-size:13px;color:var(--navy)}
 .mtxt{font-size:13px;color:var(--navy);line-height:1.55}
 
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+/* ── TOOLTIPS ── */
+.tip{border-bottom:1px dashed var(--slate);cursor:help;position:relative;display:inline-block}
+.tip::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:11px;line-height:1.55;padding:9px 13px;border-radius:7px;white-space:normal;width:270px;text-align:left;z-index:9999;opacity:0;pointer-events:none;transition:opacity .18s;box-shadow:0 4px 16px rgba(0,50,101,.25)}
+.tip::before{content:'';position:absolute;bottom:calc(100% + 1px);left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--navy);opacity:0;transition:opacity .18s}
+.tip:hover::after,.tip:hover::before{opacity:1}
 </style>
 </head>
 <body>
@@ -354,12 +359,12 @@ const S={gran:'q',pidx:4,loc:'all',cluster:'all'};
 const KPI=[
   {
     id:1,name:'Fluktuationsrate',cluster:'people',cLabel:'People & Retention',cClass:'bp',
-    target:15,unit:'%',lowerBetter:true,
+    target:10,targetDisplay:'< 10 %',unit:'%',lowerBetter:true,
     benchmark:'Ø Branche: 11,7 %',
     formula:'Austritte / Durchschnittliche Mitarbeitende × 100',
     mehrwert:'Jeder Abgang kostet 50–200 % eines Jahresgehalts. Niedrige Fluktuation sichert Projektkontinuität und schützt Kundenbindungen.',
     quelle:'Personio',
-    kontext:'Branchendurchschnitt Professional Services 2024: 11,7 % (SPI Research). TRUSTEQ im Zielbereich mit klarer Verbesserungstendenz über fünf Quartale.',
+    kontext:'Branchendurchschnitt Professional Services 2024: 11,7 % (<span class="tip" data-tip="Amerikanisches Marktforschungsinstitut, Goldstandard für Professional Services Benchmarks weltweit (SPI Research Professional Services Maturity Benchmark)">SPI Research</span>). TRUSTEQ bei 12 % mit klarer Verbesserungstendenz — ambitioniertes Ziel: unter 10 %.',
     locs:{
       all:{q:[18,16,15,13,12],m:[19,18,18,17,17,16,15,15,14,14,13,12]},
       muc:{q:[17,15,14,12,11],m:[18,17,17,16,16,15,14,14,13,13,12,11]},
@@ -374,7 +379,7 @@ const KPI=[
     formula:'Ø Tage von Stellenausschreibung bis Vertragsunterzeichnung',
     mehrwert:'Vakante Positionen blockieren Projektbesetzungen und verzögern Umsatz. Jeder zusätzliche Tag bedeutet entgangene Projektkapazität.',
     quelle:'Personio',
-    kontext:'Consulting-Optimum liegt bei 30 Tagen (Mosaic App 2024). Haupthebel: verkürzte Feedback-Loops im Interviewprozess und parallele Interviewrunden.',
+    kontext:'Consulting-Optimum liegt bei 30 Tagen (<span class="tip" data-tip="Workforce-Intelligence-Plattform speziell für Consulting-Firmen, veröffentlicht jährliche Branchenbenchmarks für Utilization und Recruiting">Mosaic App</span> 2024). Haupthebel: verkürzte Feedback-Loops im Interviewprozess und parallele Interviewrunden.',
     locs:{
       all:{q:[42,40,37,39,38],m:[44,43,42,41,40,40,37,37,38,39,39,38]},
       muc:{q:[45,43,40,41,40],m:[46,45,44,43,43,42,40,40,40,41,41,40]},
@@ -389,7 +394,7 @@ const KPI=[
     formula:'Aktive Mitarbeitende zum Stichtag (Vollzeit-Äquivalente)',
     mehrwert:'Kombiniert mit der Billability Rate zeigt er, ob Wachstum rentabel skaliert. Klarer Indikator für Marktexpansion und Kundennachfrage.',
     quelle:'Personio',
-    kontext:'18 % YoY-Wachstum vs. Branchenschnitt 1,9 % (SPI Research 2024) — TRUSTEQ expandiert klar gegen den Markttrend. Ziel: 115 MA bis Jahresende.',
+    kontext:'18 % YoY-Wachstum vs. Branchenschnitt 1,9 % (<span class="tip" data-tip="Amerikanisches Marktforschungsinstitut, Goldstandard für Professional Services Benchmarks weltweit (SPI Research Professional Services Maturity Benchmark)">SPI Research</span> 2024) — TRUSTEQ expandiert klar gegen den Markttrend. Ziel: 115 MA bis Jahresende.',
     locs:{
       all:{q:[88,92,96,100,104],m:[88,89,90,91,92,93,94,95,96,98,100,104]},
       muc:{q:[58,60,63,66,68],m:[58,59,59,60,60,61,62,62,63,64,65,68]},
@@ -434,7 +439,7 @@ const KPI=[
     formula:'Fakturierbare Stunden / Gesamtstunden × 100',
     mehrwert:'Ziel 75–80 % balanciert Auslastung und Burnout-Risiko optimal. Über 85 % steigt das Burnout-Risiko messbar; unter 70 % sinkt die Marge kritisch.',
     quelle:'Zeiterfassungssystem',
-    kontext:'7 Prozentpunkte über Branchendurchschnitt 69 % (SPI Research 2024) — klarer Profitabilitätsvorteil. Zielwert von 75 % ist dauerhaft übertroffen.',
+    kontext:'7 Prozentpunkte über Branchendurchschnitt 69 % (<span class="tip" data-tip="Amerikanisches Marktforschungsinstitut, Goldstandard für Professional Services Benchmarks weltweit (SPI Research Professional Services Maturity Benchmark)">SPI Research</span> 2024) — klarer Profitabilitätsvorteil. Zielwert von 75 % ist dauerhaft übertroffen.',
     locs:{
       all:{q:[74,76,75,77,76],m:[74,75,75,76,76,75,75,74,75,76,77,76]},
       muc:{q:[75,77,76,78,77],m:[75,76,76,77,77,76,76,75,76,77,78,77]},
@@ -499,6 +504,12 @@ function qualOf(d){return d==='pos'?'gut':d==='neg'?'kritisch':'neutral'}
 function getTarget(k){
   if(k.targets)return k.targets[S.loc]??k.targets.all;
   return k.target;
+}
+function fmtTarget(k){
+  const t=getTarget(k);
+  if(t===null)return null;
+  if(k.targetDisplay)return k.targetDisplay;
+  return t+k.unit;
 }
 function fmtVal(k,v){
   if(k.id===7)return v.toFixed(1).replace('.',',')+' %';
@@ -568,7 +579,7 @@ function drawModal(k){
   }];
   const tgt=getTarget(k);
   if(tgt!==null){
-    ds.push({label:`Zielwert (${tgt}${k.unit})`,data:sl.vis.map(()=>tgt),
+    ds.push({label:`Zielwert (${fmtTarget(k)})`,data:sl.vis.map(()=>tgt),
       borderColor:'#DC2626',borderDash:[7,5],borderWidth:1.5,pointRadius:0,fill:false,tension:0});
   }
   cM=new Chart(document.getElementById('mChart').getContext('2d'),{
@@ -599,7 +610,7 @@ function renderCards(){
       <div class="kname">${k.name}</div>
       <div class="kval">${fmtVal(k,sl.cur)}</div>
       <div class="ktrend ${tc(d)}">${arr}&thinsp;${word} &mdash; ${qualOf(d)}</div>
-      <div class="ktarget">Ziel: ${getTarget(k)!==null?getTarget(k)+k.unit:'—'}</div>
+      <div class="ktarget">Ziel: ${fmtTarget(k)??'—'}</div>
       <div class="kloc">${sl.lbl} · ${locName()}</div>
     </div>`;
   }).join('');
@@ -609,9 +620,8 @@ function renderTable(){
   document.getElementById('tblBody').innerHTML=KPI.map(k=>{
     const sl=slice(k);const d=tdir(k,sl.cur,sl.prev);
     const arr=arrowOf(sl.cur,sl.prev);const word=wordOf(sl.cur,sl.prev,k.lowerBetter);
-    const tgt=getTarget(k);
     const badge=d==='pos'?'<span class="sbadge sg">✓ Erreicht</span>':d==='neu'?'<span class="sbadge sn">~ In Arbeit</span>':'<span class="sbadge sb">! Kritisch</span>';
-    return`<tr><td class="tn">${String(k.id).padStart(2,'0')}</td><td style="font-weight:700">${k.name}</td><td class="tm">${k.cLabel}</td><td class="tv">${fmtVal(k,sl.cur)}</td><td class="tm">${tgt!==null?tgt+k.unit:'—'}</td><td class="${tc(d)}" style="font-weight:600">${arr} ${word}</td><td>${badge}</td></tr>`;
+    return`<tr><td class="tn">${String(k.id).padStart(2,'0')}</td><td style="font-weight:700">${k.name}</td><td class="tm">${k.cLabel}</td><td class="tv">${fmtVal(k,sl.cur)}</td><td class="tm">${fmtTarget(k)??'—'}</td><td class="${tc(d)}" style="font-weight:600">${arr} ${word}</td><td>${badge}</td></tr>`;
   }).join('');
   document.getElementById('tblTitle').textContent=`KPI-Statusübersicht · ${labels()[Math.min(S.pidx,labels().length-1)]} · ${locName()}`;
 }
@@ -640,9 +650,15 @@ function setLoc(l){
   refreshAll();
 }
 function setCluster(btn,c){
-  S.cluster=c;
-  document.querySelectorAll('.cpill').forEach(p=>p.classList.remove('active'));
-  btn.classList.add('active');
+  if(S.cluster===c&&c!=='all'){
+    S.cluster='all';
+    document.querySelectorAll('.cpill').forEach(p=>p.classList.remove('active'));
+    document.querySelector('.cpill[onclick*="\'all\'"]').classList.add('active');
+  } else {
+    S.cluster=c;
+    document.querySelectorAll('.cpill').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+  }
   renderCards();
 }
 function resetFilters(){
@@ -667,7 +683,7 @@ function openModal(id){
   if(d==='pos'){tb.style.background='#D1FAE5';tb.style.color='#059669'}
   else if(d==='neg'){tb.style.background='#FEE2E2';tb.style.color='#DC2626'}
   else{tb.style.background='#FEF3C7';tb.style.color='#D97706'}
-  document.getElementById('mBench').textContent=`${k.benchmark} · Ziel: ${getTarget(k)!==null?getTarget(k)+k.unit:'—'}`;
+  document.getElementById('mBench').textContent=`${k.benchmark} · Ziel: ${fmtTarget(k)??'—'}`;
   document.getElementById('mGrid').innerHTML=`
     <div class="mblk"><div class="mlbl">Formel (SHRM/ANSI)</div><div class="mtxt">${k.formula}</div></div>
     <div class="mblk"><div class="mlbl">Quellsystem</div><div class="mtxt">${k.quelle}</div></div>
